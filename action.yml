@@ -1,0 +1,24 @@
+name: commit-pr-check
+description: Fail a pull request when a commit message has no type(scope) title or no body, or the description has no verification.
+branding:
+  icon: check-square
+  color: green
+inputs:
+  check-pr-body:
+    description: Also require the Why / What changed / Verification sections in the PR description.
+    default: 'true'
+runs:
+  using: composite
+  steps:
+    - name: Commit messages follow type(scope) + body
+      shell: bash
+      run: python3 "$GITHUB_ACTION_PATH/scripts/check_commit_message.py" --range "$BASE..$HEAD"
+      env:
+        BASE: ${{ github.event.pull_request.base.sha }}
+        HEAD: ${{ github.event.pull_request.head.sha }}
+    - name: PR description has Why / What changed / Verification
+      if: inputs.check-pr-body == 'true' && github.actor != 'dependabot[bot]'
+      shell: bash
+      run: python3 "$GITHUB_ACTION_PATH/scripts/check_commit_message.py" --pr-body
+      env:
+        PR_BODY: ${{ github.event.pull_request.body }}
